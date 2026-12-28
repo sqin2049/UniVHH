@@ -45,7 +45,7 @@ class Arguments:
     datasets: Optional[List[str]] = field(
         default_factory=lambda: list(DEFAULT_TASKS), metadata={"nargs": "+"}
     )
-    palm_type: str = field(default="VHHBERT", metadata={"help": "Type of PaLM model."})
+    palm_type: str = field(default="AntiBERTa2-CSSP", metadata={"help": "Type of PaLM model."})
     use_lora: bool = field(default=True)
     use_task_emb: bool = field(default=True)
     ag_pre: bool = field(default=True)
@@ -53,13 +53,13 @@ class Arguments:
         default="./tmp", metadata={"help": "Save directory path (default: ./saved)."}
     )
     num_train_epochs: int = field(
-        default=1, metadata={"help": "Number of epochs (default: 30)."}
+        default=50, metadata={"help": "Maximum training epochs."}
     )
     per_device_train_batch_size: int = field(
-        default=256, metadata={"help": "Training batch size per device (default: 32)."}
+        default=128, metadata={"help": "Training batch size per device."}
     )
     per_device_eval_batch_size: int = field(
-        default=256, metadata={"help": "Eval batch size per device (default: 32)."}
+        default=128, metadata={"help": "Eval batch size per device."}
     )
     seed: int = field(default=123, metadata={"help": "Random seed (default: 123)."})
     antigen_embedding_path: str = field(
@@ -70,7 +70,7 @@ class Arguments:
         default=1e-4, metadata={"help": "Learning rate (default: 1e-4)."}
     )
     early_stopping_patience: int = field(
-        default=5,
+        default=10,
         metadata={
             "help": "Early stopping patience in eval epochs; 0 disables early stopping."
         },
@@ -133,7 +133,10 @@ def compute_metrics(eval_pred, tokenizer):
             if cfg.problem_type == "binary":
                 logits_group = logits_group[:, :, 0].reshape(-1)[mask]
                 probs = _sigmoid(logits_group)
-                group_metrics = _compute_binary_metrics(target.astype(int), probs)
+                group_metrics = _compute_binary_metrics(
+                    target.astype(int), probs,
+                    f1_average="macro" if cfg.name == "Paratope" else "binary",
+                )
 
                 group_metrics["early_stop_metric"] = group_metrics.get("f1", 0.0)
             elif cfg.problem_type in {"multiclass", "mlm"}:

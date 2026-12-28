@@ -31,17 +31,17 @@ from train_univhh import (  # noqa: E402
 
 @dataclass
 class Arguments:
-    ckpt_dir: str = field(
-        default="checkpoints/IgBert_345_rerun/best_model",
+    ckpt_dir: Optional[str] = field(
+        default=None,
         metadata={"help": "Directory with model.safetensors"},
     )
-    palm_type: str = field(default="IgBert")
+    palm_type: str = field(default="AntiBERTa2-CSSP")
     seed: int = field(default=345)
     data_root: str = field(default="clean/vhhhold_locked/data")
     antigen_embedding_path: str = field(
         default="clean/vhhhold_locked/data/NBbench-antigen-embeddings.pt",
     )
-    output_dir: str = field(default="outputs/infer_IgBert_345")
+    output_dir: Optional[str] = field(default=None)
     per_device_eval_batch_size: int = field(default=64)
     datasets: Optional[List[str]] = field(
         default_factory=lambda: list(DEFAULT_TASKS),
@@ -54,7 +54,10 @@ def main():
     (args,) = parser.parse_args_into_dataclasses()
     fix_seed(args.seed)
 
-    ckpt_dir = Path(args.ckpt_dir)
+    project = os.environ.get("SWANLAB_PROJECT") or "univhh-sqrt-bs128-locked"
+    run = f"{args.palm_type}_{args.seed}"
+    ckpt_dir = Path(args.ckpt_dir or f"outputs_2/main/{project}/{run}_rerun/best_model")
+    args.output_dir = args.output_dir or f"outputs/infer_{run}"
     weights = ckpt_dir / "model.safetensors"
     if not weights.exists():
         raise FileNotFoundError(f"missing {weights}")

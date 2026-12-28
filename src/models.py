@@ -171,7 +171,7 @@ class UnifiedModel(nn.Module):
         )
         ag_vec = self.vhh_dim_ln(self.ag_embed(antigen_embeddings))
         if self.ag_pre:
-            token_emb[:, 2, :] = ag_vec
+            token_emb[:, 2, :] = ag_vec.masked_fill(~requires_antigen[:, None], 0.0)
             attention_mask[:, 2] = attention_mask[:, 2] * requires_antigen.long()
         else:
             token_emb[:, 2, :] = 0.0
@@ -185,8 +185,9 @@ class UnifiedModel(nn.Module):
         start = VHH_TOKEN_START_INDEX
         if hidden.size(1) <= start:
             raise ValueError("Sequence too short: no VHH region.")
-        vhh_hidden = hidden[:, start:, :]
-        vhh_mask = attention_mask[:, start:].float()
+        # With right padding, only residues have a valid successor before padding.
+        vhh_hidden = hidden[:, start:-1, :]
+        vhh_mask = attention_mask[:, start + 1:].float()
         denom = vhh_mask.sum(dim=1, keepdim=True).clamp(min=1.0)
         return (vhh_hidden * vhh_mask.unsqueeze(-1)).sum(dim=1) / denom
 

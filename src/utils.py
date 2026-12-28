@@ -402,19 +402,8 @@ def load_and_standardize_all(
         )
         train_parts.append(_repeat_train_to_target(ds["train"], target, seed, i))
 
-        if "hIL6" in name:
-            all_splits[f"{name}_validation"] = ds["validation"].train_test_split(
-                test_size=0.1, seed=seed
-            )["test"]
-            all_splits[f"{name}_test"] = ds["test"]
-        elif "polyreaction" in name:
-            all_splits[f"{name}_validation"] = ds["validation"].train_test_split(
-                test_size=0.5, seed=seed
-            )["test"]
-            all_splits[f"{name}_test"] = ds["test"]
-        else:
-            all_splits[f"{name}_validation"] = ds["validation"]
-            all_splits[f"{name}_test"] = ds["test"]
+        all_splits[f"{name}_validation"] = ds["validation"]
+        all_splits[f"{name}_test"] = ds["test"]
 
     # all_splits["train"] = interleave_datasets(
     #     train_parts, seed=seed, stopping_strategy="all_exhausted"

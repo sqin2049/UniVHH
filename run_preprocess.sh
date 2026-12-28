@@ -9,7 +9,8 @@ export PYTHONPATH="$ROOT/src${PYTHONPATH:+:$PYTHONPATH}"
 PY="${PY:-$ROOT/.venv/bin/python}"
 if [ ! -x "$PY" ]; then PY="$ROOT/../.venv/bin/python"; fi
 
-for palm in IgBert VHHBERT ProtBert AntiBERTa2-CSSP ESM-2-650M; do
+if [ "$#" -eq 0 ]; then set -- AntiBERTa2-CSSP ESM-2-650M ProtBert; fi
+for palm in "$@"; do
   echo "==== preprocess ${palm} ===="
   "$PY" scripts/preprocess_clean_vhhbert.py \
     --clean-root clean/vhhhold_locked \

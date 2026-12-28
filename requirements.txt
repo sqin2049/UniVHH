@@ -1,6 +1,7 @@
 torch==2.6.0
 transformers==4.57.1
 tokenizers==0.22.1
+rjieba==0.2.2
 peft==0.15.0
 datasets==3.6.0
 accelerate==1.12.0

@@ -64,7 +64,9 @@ def _safe_multi_auprc(labels: np.ndarray, probs: np.ndarray, average: str) -> fl
         return np.nan
 
 
-def _compute_binary_metrics(labels: np.ndarray, probs: np.ndarray) -> Dict[str, float]:
+def _compute_binary_metrics(
+    labels: np.ndarray, probs: np.ndarray, *, f1_average: str = "binary"
+) -> Dict[str, float]:
     preds = (probs >= 0.5).astype(int)
     return {
         "accuracy": accuracy_score(labels, preds),
@@ -72,7 +74,7 @@ def _compute_binary_metrics(labels: np.ndarray, probs: np.ndarray) -> Dict[str, 
         "auprc": _safe_auprc(labels, probs),
         "precision": precision_score(labels, preds),
         "recall": recall_score(labels, preds),
-        "f1": f1_score(labels, preds),
+        "f1": f1_score(labels, preds, average=f1_average),
     }
 
 

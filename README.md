@@ -1,68 +1,67 @@
 # UniVHH
 
-Code for UniVHH training and inference, with an IgBert checkpoint (seed 345).
+本仓库展示 UniVHH 的训练与推理流程。请先训练模型，仓库不附带权重。
 
-## Setup
+## 环境与数据
 
-Run commands from `codes_publish/`. Use an existing Python environment with the dependencies in `requirements.txt`. Scripts use `.venv/bin/python` or `../.venv/bin/python`; set `PY` to use another environment.
+在仓库根目录执行命令，使用已安装 `requirements.txt` 依赖的 Python 环境。脚本依次查找 `.venv/bin/python` 和 `../.venv/bin/python`，也可通过 `PY` 指定解释器。
 
-Prepare:
+运行前请准备以下资源。
 
-- Local Hugging Face model and tokenizer caches (scripts run offline).
-- Prepared datasets at `clean/vhhhold_locked/data/<task>_<backbone>_pre/`.
+- 脚本离线运行所需的 Hugging Face 模型和分词器缓存。
+- 位于 `clean/vhhhold_locked/data/<task>_<backbone>_pre/` 的预处理数据。
 
-Each dataset is a saved Hugging Face `DatasetDict` with `train`, `validation`, and `test` splits. Inference only needs `test`. Required columns: `input_ids`, `attention_mask`, `antigen_embeddings`, `task_ids`, and `labels`.
+每个数据集为 Hugging Face `DatasetDict`，包含 `train`、`validation` 和 `test`，推理只需 `test`。必需字段为 `input_ids`、`attention_mask`、`antigen_embeddings`、`task_ids` 和 `labels`。
 
-If starting from cleaned CSV files, place them at `clean/vhhhold_locked/<task>/{train,val,test}.csv` and provide `data/NBbench-antigen-embeddings.pt`, then run:
+若从清洗后的 CSV 开始，请将文件放到 `clean/vhhhold_locked/<task>/{train,val,test}.csv`，准备 `data/NBbench-antigen-embeddings.pt`，然后执行
 
 ```bash
 bash run_preprocess.sh
 ```
 
-CSV columns:
+### CSV 字段
 
-| Tasks | Sequence | Label |
+| 任务 | 序列 | 标签 |
 | --- | --- | --- |
 | CDRInfilling, nanobody_type, polyreaction, VRClassification, thermo-tm | `seq` | `label` |
 | vhh_affinity-score | `seq` | `score` |
 | hIL6, Paratope, SARS-CoV-2 | `VHH_sequence` | `label` |
 
-Antigen-related tasks also require `Ag_label` matching the embedding dictionary. Data cleaning, split assignment, and Paratope antigen ID assignment should already be complete.
+抗原相关任务还需提供与向量字典键一致的 `Ag_label`。预处理前请完成数据清洗、数据集划分和 Paratope 抗原编号分配。
 
-## Train
+## 训练
 
 ```bash
 bash run_train.sh
 ```
 
-Runs five backbones with seeds 234, 345, and 456 using 8 GPUs by default. Set `NPROC_PER_NODE` to change the GPU count:
+默认使用 8 张 GPU，在 AntiBERTa2-CSSP、ESM-2-650M 和 ProtBert 上分别运行种子 234、345、456。可通过 `NPROC_PER_NODE` 调整设备数。
 
 ```bash
 NPROC_PER_NODE=1 bash run_train.sh
 ```
 
-Models and predictions are saved under `outputs_2/main/<SWANLAB_PROJECT>/<backbone>_<seed>_rerun/`.
+模型和预测保存在 `outputs_2/main/<SWANLAB_PROJECT>/<backbone>_<seed>_rerun/`，项目名默认为 `univhh-sqrt-bs128-locked`。
 
-## Inference
+## 推理
 
-Run the included IgBert checkpoint:
+训练完成后，默认依次使用 AntiBERTa2-CSSP、ESM-2-650M 和 ProtBert 在 seed 345 下保存的 `best_model`。若训练时设置了 `SWANLAB_PROJECT`，推理时请使用相同的值。
 
 ```bash
 bash run_infer.sh
 ```
 
-To use a newly trained model, update `--ckpt_dir` and the matching `--palm_type` in `run_infer.sh`.
+可用 `SEED=234 bash run_infer.sh` 或 `SEED=456 bash run_infer.sh` 切换训练种子。
 
-Results are saved as `test_<task>_results.json` and `predictions_<task>.csv` in the configured output directory.
+每个模型的指标 `test_<task>_results.json` 和预测 `predictions_<task>.csv` 保存在 `outputs/infer_<backbone>_<seed>/`。
 
-Optional CDR metrics:
+### 可选的 CDR 指标计算
 
 ```bash
-../.venv/bin/python scripts/compute_cdr_metrics.py outputs/infer_IgBert_345
+../.venv/bin/python scripts/compute_cdr_metrics.py outputs/infer_AntiBERTa2-CSSP_345
 ```
 
-## Files
+## 目录
 
-- `src/`: model, data loading, and metrics.
-- `scripts/`: input preparation, training, inference, and CDR evaluation.
-- `checkpoints/`: included IgBert weights.
+- `src/` 包含模型、数据加载与指标计算代码。
+- `scripts/` 包含预处理、训练、推理和 CDR 评估脚本。
