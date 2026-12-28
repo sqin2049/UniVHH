@@ -58,14 +58,6 @@ To select another training seed, run `SEED=234 bash run_infer.sh` or `SEED=456 b
 
 For each model, the script writes metrics to `test_<task>_results.json` and predictions to `predictions_<task>.csv` under `outputs/infer_<backbone>_<seed>/`.
 
-### Optional CDR evaluation
-
-The following example computes CDR metrics for AntiBERTa2-CSSP with seed 345. Adjust the Python path to match your environment.
-
-```bash
-../.venv/bin/python scripts/compute_cdr_metrics.py outputs/infer_AntiBERTa2-CSSP_345
-```
-
 ## Repository layout
 
 - `src/` contains the model, data loaders, and metrics.
